@@ -1,0 +1,36 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Test reports and generated artifacts
+/reports/*
+!/reports/.gitkeep
+/logs/*.log
+/screenshots/*
+!/screenshots/.gitkeep
+.playwright-mcp/
+allure-results/
+allure-report/
+
+# Coverage output
+.coverage
+.coverage.*
+htmlcov/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
