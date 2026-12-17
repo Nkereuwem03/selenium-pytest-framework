@@ -86,11 +86,13 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Validate test discovery
-        run: python -m pytest --collect-only -q
+        run: |
+          mkdir -p reports screenshots logs
+          python -m pytest --collect-only -q
 
       - name: Run Selenium tests
         run: |
-          mkdir -p reports
+          mkdir -p reports screenshots logs
           TEST_ARGS=()
           if [ "$TEST_SUITE" != "all" ]; then
             TEST_ARGS+=("-m" "$TEST_SUITE")
