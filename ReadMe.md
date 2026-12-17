@@ -72,6 +72,25 @@ The `--html` option is provided by `pytest-html`; the report is written to
 `reports\reports.html`. The report's environment metadata is customized in
 `conftest.py`.
 
+### Allure report
+
+Allure pytest integration is included in `requirements.txt`. Generate Allure
+results and the HTML report with Allure Commandline:
+
+```powershell
+python -m pytest -v --alluredir=allure-results
+allure generate allure-results --clean -o allure-report
+allure open allure-report
+```
+
+Allure Commandline is separate from the Python packages and requires Java.
+Install Allure Commandline, then ensure `allure` is on `PATH`. Generated
+`allure-results` and `allure-report` directories are ignored by Git.
+
+GitHub Actions also collects Allure results and generates a browser-specific
+Allure HTML report for each matrix job. Both are included in the workflow
+artifact for that browser.
+
 ### Markers
 
 The `sanity` and `regression` markers are registered in `pytest.ini` and applied

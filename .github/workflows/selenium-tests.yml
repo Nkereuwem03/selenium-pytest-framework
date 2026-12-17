@@ -63,6 +63,23 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Allure command-line
+        run: |
+          ALLURE_VERSION="2.35.1"
+          ALLURE_DIRECTORY="$RUNNER_TEMP/allure"
+          mkdir -p "$ALLURE_DIRECTORY"
+          curl --fail --location \
+            "https://github.com/allure-framework/allure2/releases/download/${ALLURE_VERSION}/allure-${ALLURE_VERSION}.tgz" \
+            --output "$RUNNER_TEMP/allure.tgz"
+          tar -xzf "$RUNNER_TEMP/allure.tgz" -C "$ALLURE_DIRECTORY"
+          echo "ALLURE_CLI=$ALLURE_DIRECTORY/allure-${ALLURE_VERSION}/bin/allure" >> "$GITHUB_ENV"
+
       - name: Set up Chrome
         if: matrix.browser == 'chrome'
         uses: browser-actions/setup-chrome@v2
@@ -100,9 +117,18 @@ jobs:
           xvfb-run -a python -m pytest -v \
             "${TEST_ARGS[@]}" \
             --browser="$BROWSER" \
+            --alluredir="allure-results-${BROWSER}" \
             --junitxml="reports/junit-${BROWSER}.xml" \
             --html="reports/report-${BROWSER}.html" \
             --self-contained-html
+
+      - name: Generate Allure report
+        if: always()
+        run: |
+          mkdir -p "allure-results-${BROWSER}"
+          "$ALLURE_CLI" generate "allure-results-${BROWSER}" \
+            --clean \
+            --output "allure-report-${BROWSER}"
 
       - name: Upload test reports
         if: always()
@@ -113,5 +139,7 @@ jobs:
             reports/
             screenshots/
             logs/
+            allure-results-${{ matrix.browser }}/
+            allure-report-${{ matrix.browser }}/
           if-no-files-found: warn
           retention-days: 14
