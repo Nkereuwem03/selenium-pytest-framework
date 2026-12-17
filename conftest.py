@@ -1,5 +1,10 @@
+import os
+
 import pytest
 from selenium import webdriver
+from selenium.webdriver.chrome.options import Options as ChromeOptions
+from selenium.webdriver.edge.options import Options as EdgeOptions
+from selenium.webdriver.firefox.options import Options as FirefoxOptions
 
 
 def pytest_addoption(parser):
@@ -12,12 +17,27 @@ def pytest_addoption(parser):
 def setup(request):
     global driver
     browser = request.config.getoption("--browser")
+    ci = os.getenv("GITHUB_ACTIONS") == "true" or os.getenv("CI") == "true"
+
     if browser == "chrome":
-        driver = webdriver.Chrome()
+        options = ChromeOptions()
+        if ci:
+            options.add_argument("--headless=new")
+            options.add_argument("--no-sandbox")
+            options.add_argument("--disable-dev-shm-usage")
+        driver = webdriver.Chrome(options=options)
     elif browser == "firefox":
-        driver = webdriver.Firefox()
+        options = FirefoxOptions()
+        if ci:
+            options.add_argument("-headless")
+        driver = webdriver.Firefox(options=options)
     elif browser == "edge":
-        driver = webdriver.Edge()
+        options = EdgeOptions()
+        if ci:
+            options.add_argument("--headless=new")
+            options.add_argument("--no-sandbox")
+            options.add_argument("--disable-dev-shm-usage")
+        driver = webdriver.Edge(options=options)
     else:
         raise ValueError("Unsupported browser")
 

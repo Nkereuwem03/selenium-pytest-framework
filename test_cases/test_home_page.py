@@ -15,7 +15,6 @@ class Test_Home_Page:
     @pytest.mark.regression
     def test_title(self, setup: WebDriver):
         setup.get(self.base_url)
-        setup.maximize_window()
 
         home_page = Home_Page(setup)
         assert home_page.get_title() == self.page_title
@@ -23,14 +22,12 @@ class Test_Home_Page:
     @pytest.mark.sanity
     def test_logo_displayed(self, setup: WebDriver):
         setup.get(self.base_url)
-        setup.maximize_window()
 
         home_page = Home_Page(setup)
         assert home_page.is_logo_displayed() == True
 
     def test_cart_icon_displayed(self, setup: WebDriver):
         setup.get(self.base_url)
-        setup.maximize_window()
 
         home_page = Home_Page(setup)
         assert home_page.is_cart_icon_displayed() == True

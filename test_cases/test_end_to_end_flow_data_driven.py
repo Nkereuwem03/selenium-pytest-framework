@@ -33,7 +33,6 @@ class TestEndToEndFlowDataDriven:
         assert test_data, f"No test data found in {self.data_file}."
 
         setup.implicitly_wait(10)
-        setup.maximize_window()
         home_page = Home_Page(setup)
         cart_page = Cart_Page(setup)
         checkout_page = Checkout_Page(setup)

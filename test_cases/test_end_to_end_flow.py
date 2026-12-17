@@ -20,7 +20,6 @@ class Test_End_To_End_Flow:
         self.logger.info("*****Starting end-to-end flow test*****")
         
         setup.get(self.base_url)
-        setup.maximize_window()
 
         home_page = Home_Page(setup)
         cart_page = Cart_Page(setup)
