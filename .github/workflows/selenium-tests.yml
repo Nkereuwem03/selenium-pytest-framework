@@ -1,0 +1,115 @@
+name: Selenium Pytest Tests
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  schedule:
+    # Runs daily at 02:00 UTC.
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: Browser to run
+        required: true
+        default: chrome
+        type: choice
+        options:
+          - chrome
+          - firefox
+          - edge
+      test-suite:
+        description: Test suite to run
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - sanity
+          - regression
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selenium-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.browser }} (${{ github.event_name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.browser) || (github.event_name == 'schedule' && '["chrome"]') || '["chrome","firefox","edge"]') }}
+
+    env:
+      BROWSER: ${{ matrix.browser }}
+      TEST_SUITE: ${{ github.event_name == 'workflow_dispatch' && inputs.test-suite || 'all' }}
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Set up Chrome
+        if: matrix.browser == 'chrome'
+        uses: browser-actions/setup-chrome@v2
+
+      - name: Set up Firefox
+        if: matrix.browser == 'firefox'
+        uses: browser-actions/setup-firefox@v1
+
+      - name: Set up Edge
+        if: matrix.browser == 'edge'
+        uses: browser-actions/setup-edge@v1
+
+      - name: Install virtual display and system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes xvfb
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Validate test discovery
+        run: python -m pytest --collect-only -q
+
+      - name: Run Selenium tests
+        run: |
+          mkdir -p reports
+          TEST_ARGS=()
+          if [ "$TEST_SUITE" != "all" ]; then
+            TEST_ARGS+=("-m" "$TEST_SUITE")
+          fi
+          xvfb-run -a python -m pytest -v \
+            "${TEST_ARGS[@]}" \
+            --browser="$BROWSER" \
+            --junitxml="reports/junit-${BROWSER}.xml" \
+            --html="reports/report-${BROWSER}.html" \
+            --self-contained-html
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-reports-${{ matrix.browser }}-${{ github.run_number }}
+          path: |
+            reports/
+            screenshots/
+            logs/
+          if-no-files-found: warn
+          retention-days: 14
